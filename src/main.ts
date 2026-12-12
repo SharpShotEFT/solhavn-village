@@ -1,15 +1,18 @@
 /**
- * Solhavn bootstrap: renderer, world, player, orbit camera, input and the
- * debug hook used by screenshots and later parts.
+ * Solhavn bootstrap: renderer, world, player, orbit camera, input, the
+ * gameplay layer and the debug hook used by screenshots and tests.
  */
 
 import './style.css';
 import * as THREE from 'three';
-import { GameClock } from './core/clock';
+import { AudioEngine } from './audio/audio';
+import { Game } from './game/game';
 import { OrbitCamera } from './game/camera';
 import { Input } from './game/input';
 import { Player } from './game/player';
-import { OPENING_CAMERA, SPAWN } from './world/layout';
+import { GameSession } from './game/session';
+import type { StorageLike } from './core/save';
+import { OPENING_CAMERA, SPAWN, VILLAGER_SPOTS } from './world/layout';
 import { World } from './world/world';
 
 export interface SolhavnDebug {
@@ -19,12 +22,22 @@ export interface SolhavnDebug {
   talkTo(id: string): void;
   startMinigame(id: string): void;
   openMap(): void;
+  openJournal(): void;
   closeAll(): void;
+  setTime(minutes: number): void;
 }
 
 declare global {
   interface Window {
     __solhavn?: SolhavnDebug;
+  }
+}
+
+function safeStorage(): StorageLike | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
   }
 }
 
@@ -49,7 +62,9 @@ const orbit = new OrbitCamera(camera, OPENING_CAMERA.yaw, OPENING_CAMERA.pitch, 
 orbit.update(0.016, player.position, true);
 
 const input = new Input(canvas);
-const gameClock = new GameClock();
+const session = new GameSession(safeStorage());
+const audio = new AudioEngine(session.muted);
+const game = new Game(scene, world, player, session, audio);
 const frameClock = new THREE.Clock();
 
 const debug: SolhavnDebug = {
@@ -63,22 +78,70 @@ const debug: SolhavnDebug = {
     orbit.update(0.016, player.position, true);
   },
   talkTo(id) {
-    console.debug(`[solhavn] talkTo(${id}) is wired up in a later part`);
+    game.talkTo(id);
   },
   startMinigame(id) {
-    console.debug(`[solhavn] startMinigame(${id}) is wired up in a later part`);
+    game.startMinigame(id);
   },
   openMap() {
-    console.debug('[solhavn] openMap() is wired up in a later part');
+    game.openMap();
+  },
+  openJournal() {
+    game.openJournal();
   },
   closeAll() {
-    console.debug('[solhavn] closeAll() is wired up in a later part');
+    game.closeAll();
+  },
+  setTime(minutes) {
+    game.setTime(minutes);
   },
 };
 window.__solhavn = debug;
 
 // Start the opening shot on the path, looking down the hill.
 player.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw);
+
+// Audio may only start after a gesture; the first one unlocks it.
+const unlockAudio = (): void => {
+  audio.unlock();
+  window.removeEventListener('pointerdown', unlockAudio);
+  window.removeEventListener('keydown', unlockAudio);
+};
+window.addEventListener('pointerdown', unlockAudio);
+window.addEventListener('keydown', unlockAudio);
+window.addEventListener('pagehide', () => session.save());
+
+/**
+ * Debug views for screenshots and tests, e.g. `?view=map` or
+ * `?view=talk-ingrid`. They only drive the same debug hook the console
+ * uses, and change nothing when the parameter is absent.
+ */
+function applyDebugView(view: string): void {
+  const nearVillager = (id: string, distance = 3.2): void => {
+    const spot = VILLAGER_SPOTS.find((villager) => villager.id === id);
+    if (!spot) return;
+    const x = spot.x;
+    const z = spot.z + distance;
+    const yaw = Math.atan2(-(spot.x - x), -(spot.z - z));
+    player.teleport(x, z, yaw);
+    orbit.set(yaw, 0.18, 6.5);
+    orbit.update(0.016, player.position, true);
+  };
+  if (view === 'map') game.openMap();
+  else if (view === 'journal') game.openJournal();
+  else if (view === 'signal') game.startMinigame('odd');
+  else if (view === 'fishing') game.startMinigame('sigrid');
+  else if (view.startsWith('talk-')) {
+    const id = view.slice(5);
+    nearVillager(id);
+    game.talkTo(id);
+  } else if (view.startsWith('walk-')) {
+    nearVillager(view.slice(5));
+  }
+}
+
+const debugView = new URLSearchParams(window.location.search).get('view');
+if (debugView) requestAnimationFrame(() => applyDebugView(debugView));
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
@@ -89,13 +152,19 @@ window.addEventListener('resize', () => {
 function frame(): void {
   requestAnimationFrame(frame);
   const delta = Math.min(frameClock.getDelta(), 0.05);
-  gameClock.update(delta);
+  const elapsed = frameClock.elapsedTime;
+  session.clock.update(delta);
   world.update(delta);
 
-  const frameInput = input.consume();
-  orbit.rotate(frameInput.lookX, frameInput.lookY);
-  orbit.zoom(frameInput.zoom);
-  player.update(delta, frameInput, orbit.forward, orbit.right);
+  const inputFrame = input.consume();
+  const blocked = game.isBlockingInput();
+  const moveFrame = blocked ? { ...inputFrame, moveX: 0, moveY: 0, jog: false } : inputFrame;
+  if (!blocked) {
+    orbit.rotate(inputFrame.lookX, inputFrame.lookY);
+    orbit.zoom(inputFrame.zoom);
+  }
+  player.update(delta, moveFrame, orbit.forward, orbit.right);
+  game.update(delta, elapsed, inputFrame, player, orbit);
   orbit.update(delta, player.position);
 
   renderer.render(scene, camera);
