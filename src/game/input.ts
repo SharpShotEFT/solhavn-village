@@ -11,6 +11,10 @@ export interface InputFrame {
   lookY: number;
   zoom: number;
   interact: boolean;
+  /** Space, a second way to strike in the fishing minigame. */
+  strike: boolean;
+  /** Number keys 1-3 pressed this frame, for the signal lanterns. */
+  digits: number[];
   map: boolean;
   journal: boolean;
   pause: boolean;
@@ -174,6 +178,8 @@ export class Input {
       lookY: this.lookY,
       zoom: this.zoom,
       interact: this.takePressed('KeyE'),
+      strike: this.takePressed('Space'),
+      digits: [1, 2, 3].filter((digit) => this.takePressed(`Digit${digit}`) || this.takePressed(`Numpad${digit}`)),
       map: this.takePressed('KeyM'),
       journal: this.takePressed('KeyJ'),
       pause: this.takePressed('Escape'),

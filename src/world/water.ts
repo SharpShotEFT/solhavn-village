@@ -165,6 +165,11 @@ export class WaterSystem {
     this.group.add(pond);
   }
 
+  /** Public ripple for fishing splashes and other water moments. */
+  splashAt(x: number, z: number): void {
+    this.spawnRipple(x, z);
+  }
+
   private spawnRipple(x: number, z: number): void {
     const ripple = this.ripples.find((r) => r.age >= 1.8);
     if (!ripple) return;

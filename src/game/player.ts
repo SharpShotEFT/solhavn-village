@@ -43,6 +43,14 @@ export class Player {
     this.avatar.group.rotation.y = yaw;
   }
 
+  /** Smoothly turn in place towards a point, used during dialogue. */
+  lookAtPoint(x: number, z: number, delta: number): void {
+    const targetYaw = Math.atan2(-(x - this.position.x), -(z - this.position.z));
+    const difference = Math.atan2(Math.sin(targetYaw - this.yaw), Math.cos(targetYaw - this.yaw));
+    this.yaw += difference * (1 - Math.exp(-7 * delta));
+    this.avatar.group.rotation.y = this.yaw;
+  }
+
   update(delta: number, input: InputFrame, forward: Vec2, right: Vec2): void {
     let dx = right.x * input.moveX + forward.x * input.moveY;
     let dz = right.z * input.moveX + forward.z * input.moveY;
