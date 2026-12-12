@@ -1,0 +1,95 @@
+:root {
+  --parchment: #f6ecd6;
+  --parchment-2: #efe0bf;
+  --cream: #fffaf0;
+  --ink: #3b2f25;
+  --ink-2: #6b5a48;
+  --ink-3: #9a8670;
+  --wood: #8a5a3b;
+  --accent: #c8553d;
+  --accent-dim: #f3d5c9;
+  --sea: #2f8f9d;
+  --sage: #8fa77f;
+  --gold: #e0a83a;
+  --ok: #5f8f4e;
+  --line: rgba(59, 47, 37, 0.18);
+  --shadow: 0 6px 18px rgba(59, 47, 37, 0.18), 0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  --font-heading: Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #bfe6f2;
+  color: var(--ink);
+  font-family: var(--font-body);
+  overscroll-behavior: none;
+}
+
+#scene {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  touch-action: none;
+  outline: none;
+}
+
+.touch-controls {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.joystick {
+  position: absolute;
+  left: 24px;
+  bottom: 28px;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  background: rgba(246, 236, 214, 0.35);
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+}
+
+.joystick-knob {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--parchment);
+  border: 2px solid rgba(59, 47, 37, 0.25);
+  box-shadow: var(--shadow);
+}
+
+.interact-button {
+  position: absolute;
+  right: 24px;
+  bottom: 44px;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: var(--parchment);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+  pointer-events: auto;
+}
+
+.interact-button:active {
+  background: var(--accent-dim);
+}
