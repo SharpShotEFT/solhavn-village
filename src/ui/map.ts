@@ -192,9 +192,12 @@ export class MapModal {
     context.beginPath();
     context.moveTo(0, 0);
     context.lineTo(WIDTH, 0);
-    const samples = 40;
+    // Sample the shoreline across the whole canvas, not just the playable
+    // bounds: the water edge must meet the frame or it leaves land wedges.
+    const samples = 60;
+    const worldXAt = (px: number): number => CENTER_X + (px - WIDTH / 2) / SCALE;
     for (let i = samples; i >= 0; i -= 1) {
-      const x = WORLD_BOUNDS.minX + ((WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX) * i) / samples;
+      const x = worldXAt((WIDTH * i) / samples);
       const mapped = toMap(x, shoreZAt(x));
       context.lineTo(mapped.x, mapped.y);
     }
@@ -206,7 +209,7 @@ export class MapModal {
     context.lineWidth = 3;
     context.beginPath();
     for (let i = 0; i <= samples; i += 1) {
-      const x = WORLD_BOUNDS.minX + ((WORLD_BOUNDS.maxX - WORLD_BOUNDS.minX) * i) / samples;
+      const x = worldXAt((WIDTH * i) / samples);
       const mapped = toMap(x, shoreZAt(x) + 0.6);
       if (i === 0) context.moveTo(mapped.x, mapped.y);
       else context.lineTo(mapped.x, mapped.y);
@@ -346,6 +349,9 @@ export class MapModal {
   }
 
   private drawWaypoints(context: CanvasRenderingContext2D, data: MapData): void {
+    // Labels are chipped and nudged apart so neighbouring waypoints stay
+    // readable instead of stacking their names on one another.
+    const placed: { x: number; y: number; width: number; height: number }[] = [];
     for (const villager of data.villagers) {
       const spot = VILLAGER_SPOTS.find((entry) => entry.id === villager.id);
       if (!spot) continue;
@@ -372,10 +378,30 @@ export class MapModal {
       context.textAlign = 'center';
       context.textBaseline = 'middle';
       context.fillText(villager.name.slice(0, 1), 0, 0.5);
-      context.fillStyle = INK;
       context.font = "600 11.5px system-ui, -apple-system, 'Segoe UI', sans-serif";
-      context.textBaseline = 'top';
-      context.fillText(villager.name, 0, 14);
+      const width = context.measureText(villager.name).width + 10;
+      const height = 16;
+      const candidates = [
+        { x: -width / 2, y: 14 },
+        { x: -width / 2, y: -height - 14 },
+        { x: 14, y: -height / 2 },
+        { x: -width - 14, y: -height / 2 },
+      ];
+      const free = candidates.find(
+        (box) => !placed.some((other) => box.x < other.x + other.width && box.x + width > other.x && box.y < other.y + other.height && box.y + height > other.y),
+      ) ?? candidates[0];
+      placed.push({ x: free.x, y: free.y, width, height });
+      context.fillStyle = 'rgba(246,236,214,0.92)';
+      context.strokeStyle = 'rgba(138,90,59,0.55)';
+      context.lineWidth = 1;
+      context.beginPath();
+      context.roundRect(free.x, free.y, width, height, 6);
+      context.fill();
+      context.stroke();
+      context.fillStyle = INK;
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText(villager.name, free.x + width / 2, free.y + height / 2 + 0.5);
       context.restore();
     }
   }
@@ -385,18 +411,18 @@ export class MapModal {
     context.save();
     context.translate(mapped.x, mapped.y);
     context.rotate(-data.playerYaw);
-    context.fillStyle = 'rgba(200,85,61,0.22)';
+    context.fillStyle = 'rgba(200,85,61,0.18)';
     context.beginPath();
-    context.arc(0, 0, 13, 0, Math.PI * 2);
+    context.arc(0, 0, 9, 0, Math.PI * 2);
     context.fill();
     context.fillStyle = '#c8553d';
     context.strokeStyle = '#fffaf0';
-    context.lineWidth = 2;
+    context.lineWidth = 1.5;
     context.beginPath();
-    context.moveTo(0, -7);
-    context.lineTo(5, 5);
-    context.lineTo(0, 2);
-    context.lineTo(-5, 5);
+    context.moveTo(0, -5);
+    context.lineTo(3.5, 4);
+    context.lineTo(0, 1.5);
+    context.lineTo(-3.5, 4);
     context.closePath();
     context.fill();
     context.stroke();

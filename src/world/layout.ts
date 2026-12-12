@@ -14,7 +14,7 @@ export const VILLAGE_NAME = 'Solhavn';
 export const SPAWN = { x: 0, z: 46, yaw: 0 } as const;
 
 /** Camera framing that composes the opening harbour sightline. */
-export const OPENING_CAMERA = { yaw: 0, pitch: 0.22, distance: 8.5 } as const;
+export const OPENING_CAMERA = { yaw: -0.1, pitch: 0.18, distance: 8.5 } as const;
 
 /** Main path down the hill, over the bridge, to the pier. */
 export const MAIN_PATH: readonly Point2[] = [
@@ -265,5 +265,7 @@ export const TREE_CLEARINGS: readonly { x: number; z: number; radius: number }[]
   { x: LIGHTHOUSE.x, z: LIGHTHOUSE.z, radius: 9 },
   { x: -36, z: 16, radius: 12 },
   { x: 0, z: 46, radius: 7 },
+  // Keeps the spawn-to-lighthouse sightline free of birch canopy.
+  { x: 16, z: 26, radius: 7 },
   { x: 10.5, z: -20, radius: 8 },
 ];

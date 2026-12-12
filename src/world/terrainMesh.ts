@@ -1,11 +1,11 @@
 /**
  * The terrain mesh: one flat-shaded, vertex-coloured plane sampled from
- * `heightAt`, with grass, dirt and cobble paths, sand at the shore,
+ * `naturalHeightAt`, with grass, dirt and cobble paths, sand at the shore,
  * rock on steep faces and a darker stream bed.
  */
 
 import * as THREE from 'three';
-import { WATER_LEVEL, heightAt, slopeAt, streamDistance, WORLD_BOUNDS } from '../core/terrain';
+import { WATER_LEVEL, naturalHeightAt, slopeAt, streamDistance, WORLD_BOUNDS } from '../core/terrain';
 import { PATH_HALF_WIDTH, pathDistance } from './layout';
 import { COLORS, hashNoise } from './lowpoly';
 
@@ -42,7 +42,9 @@ export function createTerrainMesh(): THREE.Mesh {
   for (let i = 0; i < position.count; i += 1) {
     const x = position.getX(i);
     const z = position.getZ(i);
-    const y = heightAt(x, z);
+    // The mesh is the ground itself: decks (bridge, pier) stay separate meshes
+    // above it, so sampling the walkable height here would wall off the stream.
+    const y = naturalHeightAt(x, z);
     position.setY(i, y);
 
     const noise = hashNoise(x * 0.7, z * 0.7);

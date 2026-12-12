@@ -228,11 +228,19 @@ function buildWelcomeSign(group: THREE.Group, obstacles: CircleObstacle[]): void
   const x = 3.6;
   const z = 43;
   const y = heightAt(x, z);
-  addCylinder(group, 0.1, 0.12, 2.4, 5, COLORS.woodDark, [x, y + 1.2, z]);
   const sign = makeSignMesh('SOLHAVN', 2.8, 0.9, { subtext: 'a quiet fjord village' });
-  sign.position.set(x, y + 2.15, z);
-  sign.rotation.y = -0.5;
-  group.add(sign);
+  // Side posts, not one behind the middle: a centre post reads as a slice
+  // through the lettering from the opening camera.
+  const frame = new THREE.Group();
+  frame.position.set(x, y, z);
+  frame.rotation.y = -0.5;
+  for (const offset of [-1.25, 1.25]) {
+    addCylinder(frame, 0.1, 0.12, 2.6, 5, COLORS.woodDark, [offset, 1.3, 0]);
+  }
+  addBox(frame, [2.7, 0.1, 0.1], COLORS.woodDark, [0, 2.5, 0]);
+  sign.position.set(0, 2.1, 0.12);
+  frame.add(sign);
+  group.add(frame);
   obstacles.push(circleObstacle(x, z, 0.3));
 }
 

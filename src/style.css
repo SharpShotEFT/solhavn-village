@@ -456,6 +456,10 @@ kbd {
   white-space: nowrap;
 }
 
+.hud-hint[hidden] {
+  display: none;
+}
+
 .hud-hint.is-faded {
   opacity: 0;
   transform: translate(-50%, 6px);
@@ -802,8 +806,12 @@ kbd {
 
 .map-canvas {
   display: block;
-  width: 100%;
+  width: auto;
   height: auto;
+  max-width: 100%;
+  /* The 760x560 drawing plus header and legend must fit the 88vh modal. */
+  max-height: calc(88vh - 190px);
+  margin: 0 auto;
   cursor: crosshair;
 }
 

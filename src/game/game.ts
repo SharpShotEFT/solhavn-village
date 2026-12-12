@@ -129,7 +129,10 @@ export class Game {
       onFishingDone: () => {
         this.hud.toast('Three good fish. Sigrid will be pleased.', 'quest');
       },
-      onClose: () => this.clearPrompt(),
+      onClose: () => {
+        this.clearPrompt();
+        this.hud.setHintHidden(false);
+      },
     };
     this.signal = new SignalMinigame(world.lighthouse, audio, callbacks);
     this.fishing = new FishingMinigame(world.water, audio, callbacks);
@@ -494,12 +497,15 @@ export class Game {
 
   startSignal(): void {
     this.closeAll();
+    this.hud.setHintHidden(true);
     this.signal.start();
   }
 
   startFishing(): void {
     this.closeAll();
-    this.fishing.start();
+    this.hud.setHintHidden(true);
+    const remaining = Math.max(1, 3 - questProgress(this.session.quests, 'sigrid').progress);
+    this.fishing.start(remaining);
   }
 
   startMinigame(id: string): void {

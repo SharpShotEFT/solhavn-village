@@ -152,7 +152,9 @@ async function main() {
           const yaw = Math.atan2(-(spotX - x), -(spotZ - z));
           hook.closeAll();
           hook.teleport(x, z, yaw);
-          hook.setCamera(yaw, 0.16, 6);
+          // Three-quarter view from the side: straight behind the avatar
+          // would hide the villager being talked to.
+          hook.setCamera(yaw + 0.85, 0.24, 5.5);
         },
         [x, z, spotX, spotZ],
       );
@@ -174,8 +176,10 @@ async function main() {
     await page.evaluate(() => {
       const hook = window.__solhavn;
       hook.closeAll();
-      hook.teleport(28.5, 8, Math.atan2(-(31.3 - 28.5), -(3.1 - 8)));
-      hook.setCamera(Math.atan2(-(31.3 - 28.5), -(3.1 - 8)), 0.12, 7);
+      const yaw = Math.atan2(-(31.3 - 28.5), -(3.1 - 8));
+      hook.teleport(29, 6.5, yaw);
+      // Tilt up enough to keep the lighthouse lamp room in frame.
+      hook.setCamera(yaw, 0.4, 9);
       hook.startMinigame('odd');
     });
     await page.waitForSelector('.lantern-button.is-lit', { timeout: 10_000 });

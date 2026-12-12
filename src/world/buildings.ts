@@ -151,8 +151,12 @@ function createBoatyardShed(spot: BuildingSpot, withSign: boolean): THREE.Group 
   addPrism(group, spot.width + 0.8, 1.5, spot.depth + 0.8, 0x4a3a30, [0, 3.1, 0]);
   addBox(group, [spot.width + 0.86, 0.1, spot.depth + 0.86], COLORS.cream, [0, 3.12, 0]);
 
-  // Open front with stacked timber.
-  addBox(group, [spot.width * 0.6, 1.7, 0.12], 0x2f2a26, [0, 1.35, spot.depth / 2 + 0.02]);
+  // Open front: a recessed dark interior inside a timber frame, not a
+  // flat black panel pasted on the wall.
+  addBox(group, [spot.width * 0.6, 1.7, 0.1], 0x241f1b, [0, 1.35, spot.depth / 2 - 0.06]);
+  addBox(group, [spot.width * 0.68, 0.14, 0.16], COLORS.woodDark, [0, 2.26, spot.depth / 2 + 0.01]);
+  addBox(group, [0.14, 1.86, 0.16], COLORS.woodDark, [-spot.width * 0.34, 1.33, spot.depth / 2 + 0.01]);
+  addBox(group, [0.14, 1.86, 0.16], COLORS.woodDark, [spot.width * 0.34, 1.33, spot.depth / 2 + 0.01]);
   for (let i = 0; i < 3; i += 1) {
     addCylinder(group, 0.16, 0.16, 1.6, 6, COLORS.wood, [-1.2 + i * 0.5, 0.9, spot.depth / 2 + 0.4], [0, 0, Math.PI / 2]);
   }
@@ -165,9 +169,14 @@ function createBoatyardShed(spot: BuildingSpot, withSign: boolean): THREE.Group 
     group.add(sign);
   }
 
-  // Mast leaning against the shed.
-  addCylinder(group, 0.09, 0.12, 5, 6, COLORS.woodDark, [spot.width / 2 + 0.5, 2.5, 0.6], [0.12, 0, 0.18]);
-  addCone(group, 0.12, 0.4, 5, COLORS.ochre, [spot.width / 2 + 0.5, 5.1, 0.6]);
+  // Mast leaning against the shed; the cap rides the same tilt so it
+  // stays on the mast's tip instead of clipping the wall.
+  const mast = new THREE.Group();
+  mast.position.set(spot.width / 2 + 0.5, 0, 0.6);
+  mast.rotation.set(0.12, 0, 0.18);
+  addCylinder(mast, 0.09, 0.12, 5, 6, COLORS.woodDark, [0, 2.5, 0]);
+  addCone(mast, 0.12, 0.4, 5, COLORS.ochre, [0, 5.1, 0]);
+  group.add(mast);
 
   return group;
 }

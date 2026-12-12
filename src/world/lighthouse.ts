@@ -105,7 +105,9 @@ export class LighthouseSystem implements WorldPart {
     SIGNAL_LANTERNS.forEach((spot, index) => {
       const lantern = new THREE.Group();
       const y = heightAt(spot.x, spot.z);
-      lantern.position.set(spot.x, y, spot.z);
+      // The group is already translated to the lighthouse, so lanterns need
+      // their world position expressed relative to it, not again in world space.
+      lantern.position.set(spot.x - LIGHTHOUSE.x, y - baseY, spot.z - LIGHTHOUSE.z);
       addCylinder(lantern, 0.09, 0.12, 2.1, 6, COLORS.woodDark, [0, 1.05, 0]);
       addBox(lantern, [0.9, 0.1, 0.1], COLORS.woodDark, [0.35, 2.0, 0]);
       addBox(lantern, [0.34, 0.4, 0.34], 0x2f2a26, [0.72, 1.72, 0]);

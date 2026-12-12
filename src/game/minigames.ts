@@ -165,11 +165,11 @@ export class FishingMinigame {
     });
   }
 
-  start(): void {
+  start(needed = 3): void {
     this.active = true;
     this.doneTimer = -1;
     this.rippleTimer = 0;
-    this.game = new FishingGame({ needed: 3, speed: 0.62, sweetWidth: 0.24 });
+    this.game = new FishingGame({ needed: Math.max(1, needed), speed: 0.62, sweetWidth: 0.24 });
     this.panel.show();
     this.panel.setStatus('Strike while the marker is over the bright water.');
     this.panel.render(this.game.snapshot);
@@ -195,7 +195,9 @@ export class FishingMinigame {
   }
 
   strike(): void {
-    if (!this.active || !this.game) return;
+    // During the 1.2s close delay the game is done: extra presses must not
+    // replay the splash/catch audio or count another fish.
+    if (!this.active || !this.game || this.game.done) return;
     const result = this.game.strike();
     this.panel.render(this.game.snapshot);
     this.water.splashAt(FISHING_SPOT.x, FISHING_SPOT.z - 4);

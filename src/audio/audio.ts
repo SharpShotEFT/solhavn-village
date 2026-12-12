@@ -26,6 +26,7 @@ export class AudioEngine {
   private master: GainNode | null = null;
   private ambient: { gain: GainNode; sources: AudioScheduledSourceNode[] } | null = null;
   private mutedState: boolean;
+  private unlockedState = false;
   private gullTimer = 5;
 
   constructor(muted = true) {
@@ -38,7 +39,8 @@ export class AudioEngine {
 
   /** Call from a pointerdown/keydown handler so audio may start later. */
   unlock(): void {
-    if (!this.mutedState) void this.context?.resume();
+    this.unlockedState = true;
+    if (!this.mutedState) this.activate();
   }
 
   setMuted(muted: boolean): void {
@@ -46,13 +48,18 @@ export class AudioEngine {
     if (muted) {
       this.stopAmbient();
       if (this.master && this.context) this.master.gain.setTargetAtTime(0, this.context.currentTime, 0.08);
-    } else {
-      const context = this.ensureContext();
-      if (!context || !this.master) return;
-      this.master.gain.setTargetAtTime(0.9, context.currentTime, 0.1);
-      void context.resume();
-      this.startAmbient();
+    } else if (this.unlockedState) {
+      // A saved unmuted session must not start audio before any gesture.
+      this.activate();
     }
+  }
+
+  private activate(): void {
+    const context = this.ensureContext();
+    if (!context || !this.master) return;
+    this.master.gain.setTargetAtTime(0.9, context.currentTime, 0.1);
+    void context.resume();
+    this.startAmbient();
   }
 
   update(delta: number): void {
@@ -79,6 +86,7 @@ export class AudioEngine {
   }
 
   gull(): void {
+    if (this.mutedState) return;
     const context = this.context;
     if (!context || !this.master) return;
     for (let chirp = 0; chirp < 2; chirp += 1) {
@@ -98,6 +106,7 @@ export class AudioEngine {
   }
 
   splash(): void {
+    if (this.mutedState) return;
     const context = this.context;
     if (!context || !this.master) return;
     const length = Math.floor(context.sampleRate * 0.35);

@@ -165,6 +165,11 @@ export class Hud {
     this.hint.classList.add('is-faded');
   }
 
+  /** Hide the control hints while a minigame card covers the scene. */
+  setHintHidden(hidden: boolean): void {
+    this.hint.hidden = hidden;
+  }
+
   toast(text: string, kind: 'quest' | 'stamp' | 'discovery' | 'info' = 'info'): void {
     const element = document.createElement('div');
     element.className = `toast toast-${kind}`;
