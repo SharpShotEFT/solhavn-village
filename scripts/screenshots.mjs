@@ -176,14 +176,24 @@ async function main() {
     await page.evaluate(() => {
       const hook = window.__solhavn;
       hook.closeAll();
-      const yaw = Math.atan2(-(31.3 - 18), -(3.1 - 14));
-      hook.teleport(18, 14, yaw);
-      // Stand back and low, angled from the east: the three lanterns spread
-      // left-to-right and the lamp room stays above them in frame.
-      hook.setCamera(0.9, -0.12, 12);
+      // Stand on the cliff path west of the lanterns, facing the lighthouse.
+      const yaw = -1.397;
+      hook.teleport(15, 5, yaw);
+      // The lamp room sits 14 m above the cliff, so the camera needs a long
+      // boom and the lowest pitch to keep the tower, the three lanterns and
+      // the avatar in frame together.
+      hook.setCamera(yaw, -0.12, 14);
       hook.startMinigame('odd');
     });
-    await page.waitForSelector('.lantern-button.is-lit', { timeout: 10_000 });
+    // Wait for the input round, then hold one lantern lit: a single flash
+    // is shorter than a software-rendered screenshot takes.
+    await page.waitForFunction(
+      () => document.querySelector('.minigame-status')?.textContent?.includes('repeat it'),
+      null,
+      { timeout: 120_000 },
+    );
+    await page.evaluate(() => window.__solhavn.holdLantern(1, 12));
+    await page.waitForTimeout(250);
     await shot('04-lighthouse-signal.png');
 
     // 05 - the illustrated village map.

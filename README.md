@@ -72,5 +72,5 @@ menu, touch controls, procedural audio and saved progress. A third part
 may add more of the village.
 
 The `window.__solhavn` debug hook exposes `ready`, `teleport`,
-`setCamera`, `talkTo`, `startMinigame`, `openMap`, `openJournal`,
-`closeAll` and `setTime` for screenshots and tests.
+`setCamera`, `talkTo`, `startMinigame`, `holdLantern`, `openMap`,
+`openJournal`, `closeAll` and `setTime` for screenshots and tests.

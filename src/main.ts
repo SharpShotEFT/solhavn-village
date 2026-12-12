@@ -21,6 +21,7 @@ export interface SolhavnDebug {
   setCamera(yaw: number, pitch: number, distance: number): void;
   talkTo(id: string): void;
   startMinigame(id: string): void;
+  holdLantern(index: number, seconds?: number): void;
   openMap(): void;
   openJournal(): void;
   closeAll(): void;
@@ -82,6 +83,10 @@ const debug: SolhavnDebug = {
   },
   startMinigame(id) {
     game.startMinigame(id);
+  },
+  holdLantern(index, seconds = 8) {
+    world.lighthouse.flashLantern(index, seconds);
+    game.signal.panel.flash(index, seconds * 1000);
   },
   openMap() {
     game.openMap();

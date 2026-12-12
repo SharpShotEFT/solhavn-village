@@ -111,7 +111,8 @@ tests/                vitest suites (terrain, collision, quests, signal, fishing
 
 `window.__solhavn` exposes `ready`, `teleport(x, z, yaw?)`,
 `setCamera(yaw, pitch, distance)`, `talkTo(id)`, `startMinigame(id)`,
-`openMap()`, `openJournal()`, `closeAll()` and `setTime(minutes)`.
+`holdLantern(index, seconds?)`, `openMap()`, `openJournal()`, `closeAll()`
+and `setTime(minutes)`.
 
 For screenshots, URL debug views drive the same hook: `?view=map`,
 `?view=journal`, `?view=signal`, `?view=fishing`, `?view=walk-<id>` and
