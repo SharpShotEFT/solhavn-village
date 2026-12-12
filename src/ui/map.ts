@@ -35,9 +35,11 @@ export interface MapData {
 
 const WIDTH = 760;
 const HEIGHT = 560;
-const SCALE = 3.7;
-const CENTER_X = 0;
-const CENTER_Z = -5;
+// Tight enough that the east-side landmarks (lighthouse, boatyard, pier)
+// stay apart, wide enough that the whole village and the player fit.
+const SCALE = 4.6;
+const CENTER_X = -4;
+const CENTER_Z = -3;
 const PARCHMENT = '#f6ecd6';
 const INK = '#3b2f25';
 const INK_2 = '#6b5a48';
@@ -51,6 +53,21 @@ function toMap(x: number, z: number): { x: number; y: number } {
     x: WIDTH / 2 + (x - CENTER_X) * SCALE,
     y: HEIGHT / 2 + (z - CENTER_Z) * SCALE,
   };
+}
+
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+function overlaps(a: Box, b: Box): boolean {
+  return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+}
+
+function circleBox(x: number, y: number, radius: number): Box {
+  return { x: x - radius, y: y - radius, width: radius * 2, height: radius * 2 };
 }
 
 function polyline(context: CanvasRenderingContext2D, points: readonly { x: number; z: number }[], width: number, color: string, dash: number[] = []): void {
@@ -78,6 +95,10 @@ export class MapModal {
   private open = false;
   private data: MapData | null = null;
   private readonly onSelect: (id: string) => void;
+  /** Everything already drawn, in canvas coordinates, that labels avoid. */
+  private readonly occupied: Box[] = [];
+  /** Where each villager's badge actually landed, for click hit-testing. */
+  private readonly markerPositions = new Map<string, { x: number; y: number }>();
 
   constructor(onSelect: (id: string) => void) {
     this.onSelect = onSelect;
@@ -144,9 +165,9 @@ export class MapModal {
     for (const villager of this.data.villagers) {
       const spot = VILLAGER_SPOTS.find((entry) => entry.id === villager.id);
       if (!spot) continue;
-      const mapped = toMap(spot.x, spot.z);
-      const distance = Math.hypot(mapped.x - x, mapped.y - y);
-      if (distance < 22 && (!best || distance < best.distance)) best = { id: villager.id, distance };
+      const marker = this.markerPositions.get(villager.id) ?? toMap(spot.x, spot.z);
+      const distance = Math.hypot(marker.x - x, marker.y - y);
+      if (distance < 18 && (!best || distance < best.distance)) best = { id: villager.id, distance };
     }
     if (best) this.onSelect(best.id);
   }
@@ -156,6 +177,15 @@ export class MapModal {
     const context = this.canvas.getContext('2d');
     if (!data || !context) return;
     context.clearRect(0, 0, WIDTH, HEIGHT);
+    this.occupied.length = 0;
+    this.markerPositions.clear();
+
+    // Reserve the fixed chrome and the player dot before any label is
+    // placed, so no label ends up underneath them.
+    this.occupied.push({ x: 245, y: HEIGHT - 62, width: 270, height: 40 });
+    this.occupied.push(circleBox(WIDTH - 52, 54, 26));
+    const player = toMap(data.playerX, data.playerZ);
+    this.occupied.push(circleBox(player.x, player.y, 11));
 
     // Parchment paper with a soft vignette.
     const paper = context.createRadialGradient(WIDTH / 2, HEIGHT / 2, 80, WIDTH / 2, HEIGHT / 2, 460);
@@ -281,6 +311,12 @@ export class MapModal {
       context.lineWidth = 1.5;
       context.fillRect((-w * SCALE) / 2, (-d * SCALE) / 2, w * SCALE, d * SCALE);
       context.strokeRect((-w * SCALE) / 2, (-d * SCALE) / 2, w * SCALE, d * SCALE);
+      this.occupied.push({
+        x: mapped.x - (w * SCALE) / 2,
+        y: mapped.y - (d * SCALE) / 2,
+        width: w * SCALE,
+        height: d * SCALE,
+      });
       // Roof ridge.
       context.strokeStyle = 'rgba(255,250,240,0.6)';
       context.beginPath();
@@ -317,18 +353,63 @@ export class MapModal {
     context.arc(0, 0, 7, Math.PI, Math.PI * 1.5);
     context.fill();
     context.restore();
+    this.occupied.push(circleBox(lighthouse.x, lighthouse.y, 11));
 
-    const label = (text: string, x: number, z: number, offsetY = -10): void => {
+    const label = (text: string, x: number, z: number, prefer: 'above' | 'below' | 'left' | 'right' = 'above'): void => {
       const mapped = toMap(x, z);
-      context.fillStyle = INK_2;
       context.font = "italic 12px Georgia, 'Iowan Old Style', serif";
+      const width = context.measureText(text).width;
+      const height = 14;
+      const above = { x: 0, y: -(height / 2 + 9) };
+      const below = { x: 0, y: height / 2 + 9 };
+      const left = { x: -(width / 2 + 13), y: 0 };
+      const right = { x: width / 2 + 13, y: 0 };
+      const orders = {
+        above: [above, below, right, left],
+        below: [below, above, right, left],
+        left: [left, right, above, below],
+        right: [right, left, above, below],
+      };
+      const box = this.findFreeBox(mapped.x, mapped.y, width, height, orders[prefer]);
+      this.occupied.push(box);
+      context.fillStyle = INK_2;
       context.textAlign = 'center';
-      context.fillText(text, mapped.x, mapped.y + offsetY);
+      context.textBaseline = 'middle';
+      context.fillText(text, box.x + width / 2, box.y + height / 2 + 0.5);
     };
-    label('Lighthouse', LIGHTHOUSE.x, LIGHTHOUSE.z, -14);
-    label('Bakery', BAKERY.x, BAKERY.z, 10);
-    label('Boatyard', 26, 1, 14);
-    label('Pier', 10.5, -30, 16);
+    label('Lighthouse', LIGHTHOUSE.x, LIGHTHOUSE.z, 'above');
+    label('Harbor Bakery', BAKERY.x, BAKERY.z, 'below');
+    label('Boatyard', 27, 1.5, 'right');
+    label('Main Pier', (PIER.minX + PIER.maxX) / 2, (PIER.minZ + PIER.maxZ) / 2, 'right');
+    label('Meadow Garden', -36, 16, 'below');
+  }
+
+  /**
+   * The first box around an anchor that covers nothing already drawn, trying
+   * the preferred offsets first and then widening rings, still in canvas
+   * coordinates. Falls back to the anchor when the whole area is crowded.
+   */
+  private findFreeBox(
+    anchorX: number,
+    anchorY: number,
+    width: number,
+    height: number,
+    offsets: { x: number; y: number }[],
+  ): Box {
+    const fits = (box: Box): boolean => !this.occupied.some((other) => overlaps(box, other));
+    const at = (x: number, y: number): Box => ({ x: x - width / 2, y: y - height / 2, width, height });
+    for (const offset of offsets) {
+      const box = at(anchorX + offset.x, anchorY + offset.y);
+      if (fits(box)) return box;
+    }
+    for (const radius of [24, 34, 46, 60]) {
+      for (let i = 0; i < 12; i += 1) {
+        const angle = (i / 12) * Math.PI * 2;
+        const box = at(anchorX + Math.cos(angle) * radius, anchorY + Math.sin(angle) * radius);
+        if (fits(box)) return box;
+      }
+    }
+    return at(anchorX, anchorY);
   }
 
   private drawTrees(context: CanvasRenderingContext2D): void {
@@ -349,48 +430,77 @@ export class MapModal {
   }
 
   private drawWaypoints(context: CanvasRenderingContext2D, data: MapData): void {
-    // Labels are chipped and nudged apart so neighbouring waypoints stay
-    // readable instead of stacking their names on one another.
-    const placed: { x: number; y: number; width: number; height: number }[] = [];
+    // Every candidate box is kept in canvas coordinates. A marker that would
+    // cover a landmark (or another marker) is nudged outward and joined to
+    // its real spot by a short leader, and its label then avoids both.
     for (const villager of data.villagers) {
       const spot = VILLAGER_SPOTS.find((entry) => entry.id === villager.id);
       if (!spot) continue;
       const mapped = toMap(spot.x, spot.z);
       const selected = data.selected === villager.id;
-      context.save();
-      context.translate(mapped.x, mapped.y);
+      const markerRadius = selected ? 15 : 10;
+      const markerBox = this.findFreeBox(mapped.x, mapped.y, markerRadius * 2, markerRadius * 2, [
+        { x: 0, y: 0 },
+        { x: 0, y: -18 },
+        { x: 18, y: 0 },
+        { x: -18, y: 0 },
+        { x: 18, y: -18 },
+        { x: -18, y: -18 },
+        { x: 18, y: 18 },
+        { x: -18, y: 18 },
+        { x: 0, y: 18 },
+      ]);
+      const mx = markerBox.x + markerRadius;
+      const my = markerBox.y + markerRadius;
+      this.markerPositions.set(villager.id, { x: mx, y: my });
+      this.occupied.push(markerBox);
+
+      if (Math.abs(mx - mapped.x) > 1 || Math.abs(my - mapped.y) > 1) {
+        context.save();
+        context.strokeStyle = 'rgba(138,90,59,0.6)';
+        context.lineWidth = 1.2;
+        context.setLineDash([2, 2]);
+        context.beginPath();
+        context.moveTo(mapped.x, mapped.y);
+        context.lineTo(mx, my);
+        context.stroke();
+        context.restore();
+        context.fillStyle = '#8a5a3b';
+        context.beginPath();
+        context.arc(mapped.x, mapped.y, 2, 0, Math.PI * 2);
+        context.fill();
+      }
+
       if (selected) {
         context.strokeStyle = '#c8553d';
         context.lineWidth = 2.5;
         context.beginPath();
-        context.arc(0, 0, 15, 0, Math.PI * 2);
+        context.arc(mx, my, markerRadius, 0, Math.PI * 2);
         context.stroke();
       }
       context.fillStyle = villager.stamped ? '#e0a83a' : '#fffaf0';
       context.strokeStyle = '#8a5a3b';
       context.lineWidth = 2;
       context.beginPath();
-      context.arc(0, 0, 10, 0, Math.PI * 2);
+      context.arc(mx, my, 10, 0, Math.PI * 2);
       context.fill();
       context.stroke();
       context.fillStyle = villager.stamped ? '#3b2f25' : '#c8553d';
       context.font = "600 12px Georgia, 'Iowan Old Style', serif";
       context.textAlign = 'center';
       context.textBaseline = 'middle';
-      context.fillText(villager.name.slice(0, 1), 0, 0.5);
+      context.fillText(villager.name.slice(0, 1), mx, my + 0.5);
+
       context.font = "600 11.5px system-ui, -apple-system, 'Segoe UI', sans-serif";
       const width = context.measureText(villager.name).width + 10;
       const height = 16;
-      const candidates = [
-        { x: -width / 2, y: 14 },
-        { x: -width / 2, y: -height - 14 },
-        { x: 14, y: -height / 2 },
-        { x: -width - 14, y: -height / 2 },
-      ];
-      const free = candidates.find(
-        (box) => !placed.some((other) => box.x < other.x + other.width && box.x + width > other.x && box.y < other.y + other.height && box.y + height > other.y),
-      ) ?? candidates[0];
-      placed.push({ x: free.x, y: free.y, width, height });
+      const free = this.findFreeBox(mx, my, width, height, [
+        { x: 0, y: 13 + height / 2 },
+        { x: 0, y: -(13 + height / 2) },
+        { x: 13 + width / 2, y: 0 },
+        { x: -(13 + width / 2), y: 0 },
+      ]);
+      this.occupied.push(free);
       context.fillStyle = 'rgba(246,236,214,0.92)';
       context.strokeStyle = 'rgba(138,90,59,0.55)';
       context.lineWidth = 1;
@@ -402,7 +512,6 @@ export class MapModal {
       context.textAlign = 'center';
       context.textBaseline = 'middle';
       context.fillText(villager.name, free.x + width / 2, free.y + height / 2 + 0.5);
-      context.restore();
     }
   }
 

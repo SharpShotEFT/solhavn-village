@@ -176,10 +176,11 @@ async function main() {
     await page.evaluate(() => {
       const hook = window.__solhavn;
       hook.closeAll();
-      const yaw = Math.atan2(-(31.3 - 28.5), -(3.1 - 8));
-      hook.teleport(29, 6.5, yaw);
-      // Tilt up enough to keep the lighthouse lamp room in frame.
-      hook.setCamera(yaw, 0.4, 9);
+      const yaw = Math.atan2(-(31.3 - 18), -(3.1 - 14));
+      hook.teleport(18, 14, yaw);
+      // Stand back and low, angled from the east: the three lanterns spread
+      // left-to-right and the lamp room stays above them in frame.
+      hook.setCamera(0.9, -0.12, 12);
       hook.startMinigame('odd');
     });
     await page.waitForSelector('.lantern-button.is-lit', { timeout: 10_000 });

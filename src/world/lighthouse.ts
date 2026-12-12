@@ -110,19 +110,30 @@ export class LighthouseSystem implements WorldPart {
       lantern.position.set(spot.x - LIGHTHOUSE.x, y - baseY, spot.z - LIGHTHOUSE.z);
       addCylinder(lantern, 0.09, 0.12, 2.1, 6, COLORS.woodDark, [0, 1.05, 0]);
       addBox(lantern, [0.9, 0.1, 0.1], COLORS.woodDark, [0.35, 2.0, 0]);
-      addBox(lantern, [0.34, 0.4, 0.34], 0x2f2a26, [0.72, 1.72, 0]);
+      // An open frame, not a solid housing: four corner posts and two caps
+      // leave the glowing glass visible from every side while the lantern
+      // is lit.
+      const glassY = 1.7;
+      addBox(lantern, [0.36, 0.05, 0.36], COLORS.woodDark, [0.72, glassY - 0.21, 0]);
+      addBox(lantern, [0.42, 0.06, 0.42], COLORS.woodDark, [0.72, glassY + 0.22, 0]);
+      for (const dx of [-0.16, 0.16]) {
+        for (const dz of [-0.16, 0.16]) {
+          addBox(lantern, [0.045, 0.42, 0.045], COLORS.woodDark, [0.72 + dx, glassY, dz]);
+        }
+      }
       const material = new THREE.MeshStandardMaterial({
         color: colors[index],
         emissive: colors[index],
-        emissiveIntensity: 0.15,
-        roughness: 0.5,
+        emissiveIntensity: 0.4,
+        roughness: 0.35,
+        transparent: true,
+        opacity: 0.9,
       });
-      addMesh(lantern, new THREE.BoxGeometry(0.26, 0.3, 0.26), material, [0.72, 1.72, 0]);
+      addMesh(lantern, new THREE.BoxGeometry(0.3, 0.38, 0.3), material, [0.72, glassY, 0]);
       const light = new THREE.PointLight(colors[index], 0, 9, 2);
-      light.position.set(0.72, 1.72, 0);
+      light.position.set(0.72, glassY, 0);
       lantern.add(light);
-      addBox(lantern, [0.44, 0.08, 0.44], COLORS.woodDark, [0.72, 1.95, 0]);
-      addCone(lantern, 0.3, 0.22, 4, COLORS.woodDark, [0.72, 2.1, 0]);
+      addCone(lantern, 0.3, 0.22, 4, COLORS.woodDark, [0.72, glassY + 0.36, 0]);
       this.group.add(lantern);
       this.obstacles.push(circleObstacle(spot.x, spot.z, 0.35));
       this.lanterns.push({ index, material, light });
@@ -138,11 +149,11 @@ export class LighthouseSystem implements WorldPart {
     this.elapsed = elapsed;
     for (const lantern of this.lanterns) {
       const flash = this.flashes.get(lantern.index);
-      let intensity = 0.15 + Math.sin(elapsed * 1.4 + lantern.index) * 0.05;
+      let intensity = 0.4 + Math.sin(elapsed * 1.4 + lantern.index) * 0.08;
       if (flash) {
         flash.remaining -= delta;
         const t = Math.max(0, flash.remaining / flash.total);
-        intensity = 0.15 + t * 3.2;
+        intensity = 0.4 + t * 3.4;
         lantern.light.intensity = t * 4;
         if (flash.remaining <= 0) this.flashes.delete(lantern.index);
       } else {
