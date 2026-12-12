@@ -105,4 +105,31 @@ describe('save', () => {
     expect(loadSave(null).version).toBe(1);
     expect(storeSave(undefined, createDefaultSave())).toBe(false);
   });
+
+  it('always stamps the current version, whatever was stored', () => {
+    expect(sanitizeSave({ version: 99 }).version).toBe(1);
+    expect(parseSave(JSON.stringify({ version: 0, minutes: 90 })).version).toBe(1);
+    expect(JSON.parse(serializeSave({ ...createDefaultSave(), version: 42 })).version).toBe(1);
+  });
+
+  it('keeps a known compass target and drops an unknown one', () => {
+    expect(sanitizeSave({ compassTarget: 'odd' }).compassTarget).toBe('odd');
+    expect(sanitizeSave({ compassTarget: 'ghost' }).compassTarget).toBeNull();
+    expect(sanitizeSave({ compassTarget: 7 }).compassTarget).toBeNull();
+  });
+
+  it('drops malformed discovery entries', () => {
+    const save = sanitizeSave({ discoveries: ['puffin', '', 'x'.repeat(65), null, { id: 'rune-stone' }, 'rune-stone'] });
+    expect(save.discoveries).toEqual(['puffin', 'rune-stone']);
+  });
+
+  it('honours injected quest and discovery id lists', () => {
+    const save = sanitizeSave(
+      { quests: { ingrid: { status: 'active', progress: 1 }, odd: { status: 'complete', progress: 3 } }, discoveries: ['puffin', 'rune-stone'] },
+      { questIds: ['ingrid'], discoveryIds: ['rune-stone'] },
+    );
+    expect(save.quests.ingrid?.status).toBe('active');
+    expect(save.stamps).toEqual([]);
+    expect(save.discoveries).toEqual(['rune-stone']);
+  });
 });

@@ -6,14 +6,19 @@ import {
   WATER_LEVEL,
   WORLD_BOUNDS,
   bridgeDeckHeight,
+  clamp,
+  distanceToPolyline,
+  distanceToSegment,
   heightAt,
   inWorldBounds,
   isOnBridge,
   isOnPier,
   isWaterAt,
+  lerp,
   naturalHeightAt,
   shoreZAt,
   slopeAt,
+  smoothstep,
   streamDistance,
 } from '../src/core/terrain';
 
@@ -96,5 +101,57 @@ describe('world bounds', () => {
     expect(inWorldBounds(WORLD_BOUNDS.minX + 1, WORLD_BOUNDS.maxZ - 1)).toBe(true);
     expect(inWorldBounds(WORLD_BOUNDS.maxX + 5, 0)).toBe(false);
     expect(inWorldBounds(0, WORLD_BOUNDS.minZ - 5)).toBe(false);
+  });
+
+  it('respects a margin', () => {
+    expect(inWorldBounds(WORLD_BOUNDS.maxX - 2, 0, 5)).toBe(false);
+    expect(inWorldBounds(WORLD_BOUNDS.maxX - 6, 0, 5)).toBe(true);
+  });
+});
+
+describe('math helpers', () => {
+  it('clamps between the edges', () => {
+    expect(clamp(5, 0, 10)).toBe(5);
+    expect(clamp(-5, 0, 10)).toBe(0);
+    expect(clamp(50, 0, 10)).toBe(10);
+  });
+
+  it('lerps and handles a zero-length range', () => {
+    expect(lerp(10, 20, 0)).toBe(10);
+    expect(lerp(10, 20, 0.25)).toBe(12.5);
+    expect(lerp(10, 20, 1)).toBe(20);
+  });
+
+  it('smoothsteps with flat ends and a midpoint', () => {
+    expect(smoothstep(0, 1, -1)).toBe(0);
+    expect(smoothstep(0, 1, 0.5)).toBeCloseTo(0.5, 6);
+    expect(smoothstep(0, 1, 2)).toBe(1);
+    expect(smoothstep(3, 3, 2)).toBe(0);
+    expect(smoothstep(3, 3, 4)).toBe(1);
+    // Monotonic in between.
+    expect(smoothstep(0, 1, 0.25)).toBeLessThan(smoothstep(0, 1, 0.75));
+  });
+
+  it('measures distance to a segment', () => {
+    const a = { x: 0, z: 0 };
+    const b = { x: 10, z: 0 };
+    expect(distanceToSegment(5, 3, a, b)).toBeCloseTo(3, 6);
+    expect(distanceToSegment(-4, 0, a, b)).toBeCloseTo(4, 6);
+    expect(distanceToSegment(14, 0, a, b)).toBeCloseTo(4, 6);
+    expect(distanceToSegment(5, 0, a, b)).toBe(0);
+    // A degenerate segment behaves like a point.
+    expect(distanceToSegment(3, 4, a, a)).toBeCloseTo(5, 6);
+  });
+
+  it('takes the nearest segment of a polyline', () => {
+    const line = [
+      { x: 0, z: 0 },
+      { x: 10, z: 0 },
+      { x: 10, z: 10 },
+    ];
+    expect(distanceToPolyline(5, 2, line)).toBeCloseTo(2, 6);
+    expect(distanceToPolyline(12, 5, line)).toBeCloseTo(2, 6);
+    expect(distanceToPolyline(10, 5, line)).toBe(0);
+    expect(distanceToPolyline(0, 0, [{ x: 0, z: 0 }])).toBe(Number.POSITIVE_INFINITY);
   });
 });

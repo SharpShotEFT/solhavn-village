@@ -47,4 +47,40 @@ describe('FishingGame', () => {
     game.strike();
     expect(game.snapshot.sweetStart).toBeCloseTo(0.8, 6);
   });
+
+  it('clamps the sweet zone width and needs at least one fish', () => {
+    expect(new FishingGame({ sweetWidth: 0.01 }).snapshot.sweetWidth).toBe(0.1);
+    expect(new FishingGame({ sweetWidth: 5 }).snapshot.sweetWidth).toBe(0.8);
+    const easy = new FishingGame({ needed: 0, rng: () => 0 });
+    expect(easy.needed).toBe(1);
+    expect(easy.strike()).toBe('done');
+    expect(easy.done).toBe(true);
+  });
+
+  it('ignores negative time steps', () => {
+    const game = new FishingGame({ speed: 1, rng: () => 0.5 });
+    game.update(-2);
+    // The marker stays at the left end (the boundary branch may leave it as -0).
+    expect(game.snapshot.marker).toBeCloseTo(0, 6);
+    expect(game.snapshot.direction).toBe(1);
+  });
+
+  it('reflects off both ends of the bar', () => {
+    const game = new FishingGame({ speed: 1, rng: () => 0.5 });
+    game.update(1.2);
+    // 1.2 overshoots the right end by 0.2 and comes back.
+    expect(game.snapshot.marker).toBeCloseTo(0.8, 6);
+    expect(game.snapshot.direction).toBe(-1);
+    game.update(0.4);
+    expect(game.snapshot.marker).toBeCloseTo(0.4, 6);
+    expect(game.snapshot.direction).toBe(-1);
+    game.update(0.6);
+    // 0.4 - 0.6 overshoots the left end by 0.2.
+    expect(game.snapshot.marker).toBeCloseTo(0.2, 6);
+    expect(game.snapshot.direction).toBe(1);
+    game.update(0.9);
+    // 0.2 + 0.9 overshoots the right end by 0.1.
+    expect(game.snapshot.marker).toBeCloseTo(0.9, 6);
+    expect(game.snapshot.direction).toBe(-1);
+  });
 });

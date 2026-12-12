@@ -64,4 +64,41 @@ describe('SignalGame', () => {
     expect(game.phase).toBe('won');
     expect(game.nextRound()).toBeNull();
   });
+
+  it('exposes the sequence and round bookkeeping', () => {
+    const game = new SignalGame(() => 0, { rounds: [2, 3], lanternCount: 3 });
+    expect(game.roundCount).toBe(2);
+    expect(game.sequence).toEqual([]);
+    expect(game.start()).toEqual([0, 0]);
+    expect(game.sequence).toEqual([0, 0]);
+    expect(game.round).toBe(0);
+    game.beginInput();
+    expect(game.inputIndex).toBe(0);
+    game.press(0);
+    expect(game.inputIndex).toBe(1);
+  });
+
+  it('ignores presses outside the input phase or lantern range', () => {
+    const game = new SignalGame(() => 0, { rounds: [2], lanternCount: 3 });
+    expect(game.press(0)).toBe('ignored');
+    game.beginInput();
+    expect(game.phase).toBe('idle');
+    game.start();
+    game.beginInput();
+    expect(game.phase).toBe('input');
+    expect(game.press(3)).toBe('ignored');
+    expect(game.press(-1)).toBe('ignored');
+    expect(game.inputIndex).toBe(0);
+  });
+
+  it('replays the same sequence and resets the cursor', () => {
+    const game = new SignalGame(() => 0, { rounds: [3], lanternCount: 3 });
+    const sequence = game.start();
+    game.beginInput();
+    game.press(0);
+    expect(game.inputIndex).toBe(1);
+    expect(game.replay()).toEqual(sequence);
+    expect(game.phase).toBe('showing');
+    expect(game.inputIndex).toBe(0);
+  });
 });

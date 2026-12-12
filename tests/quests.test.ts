@@ -6,12 +6,16 @@ import {
   addQuestProgress,
   allQuestsComplete,
   createQuestLog,
+  findQuest,
   forceCompleteQuest,
+  isQuestComplete,
+  questProgress,
   questRatio,
   questStatus,
   sanitizeQuestLog,
   stampCount,
   startQuest,
+  statusRank,
   turnInQuest,
 } from '../src/core/quests';
 
@@ -80,6 +84,43 @@ describe('quest log', () => {
     for (const quest of QUEST_DEFINITIONS) log = forceCompleteQuest(log, quest.id);
     expect(allQuestsComplete(log)).toBe(true);
     expect(stampCount(log)).toBe(5);
+  });
+});
+
+describe('quest helpers', () => {
+  it('looks up definitions by id', () => {
+    expect(findQuest('odd')?.villagerName).toBe('Odd');
+    expect(findQuest('nobody')).toBeUndefined();
+  });
+
+  it('treats an unknown quest as locked with no progress', () => {
+    const log = createQuestLog();
+    expect(questProgress(log, 'nobody')).toEqual({ status: 'locked', progress: 0 });
+    expect(questStatus(log, 'nobody')).toBe('locked');
+    expect(questRatio(log, 'nobody')).toBe(0);
+  });
+
+  it('orders statuses from locked to complete', () => {
+    expect(statusRank('locked')).toBeLessThan(statusRank('available'));
+    expect(statusRank('available')).toBeLessThan(statusRank('active'));
+    expect(statusRank('active')).toBeLessThan(statusRank('readyToTurnIn'));
+    expect(statusRank('readyToTurnIn')).toBeLessThan(statusRank('complete'));
+  });
+
+  it('ignores zero or negative progress', () => {
+    let log = startQuest(createQuestLog(), 'ingrid');
+    log = addQuestProgress(log, 'ingrid', 0);
+    expect(log.ingrid?.progress).toBe(0);
+    log = addQuestProgress(log, 'ingrid', -5);
+    expect(log.ingrid?.progress).toBe(0);
+    expect(questStatus(log, 'ingrid')).toBe('active');
+  });
+
+  it('ignores unknown ids for force-complete and start', () => {
+    const log = createQuestLog();
+    expect(forceCompleteQuest(log, 'nobody')).toBe(log);
+    expect(startQuest(log, 'nobody')).toBe(log);
+    expect(isQuestComplete(log, 'nobody')).toBe(false);
   });
 });
 
