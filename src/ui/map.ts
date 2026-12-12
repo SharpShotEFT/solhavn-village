@@ -39,7 +39,10 @@ const HEIGHT = 560;
 // stay apart, wide enough that the whole village and the player fit.
 const SCALE = 4.6;
 const CENTER_X = -4;
-const CENTER_Z = -3;
+// Centred on the southern half of the village: with the harbour at the
+// middle of the sheet, the spawn and the southern path fell under the
+// title cartouche.
+const CENTER_Z = 14;
 const PARCHMENT = '#f6ecd6';
 const INK = '#3b2f25';
 const INK_2 = '#6b5a48';
